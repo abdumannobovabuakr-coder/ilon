@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iloncha (Snake) O'yini</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+        body {
+            background: radial-gradient(circle at center, #1a1f36 0%, #0d101d 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+        .game-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            max-width: 460px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, #00f2fe, #4facfe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+        }
+        .stat-box span {
+            font-weight: bold;
+            color: #00f2fe;
+            font-size: 1.25rem;
+        }
+        .controls-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        select, button {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        select option {
+            background: #1a1f36;
+            color: white;
+        }
+        button:hover {
+            background: #00f2fe;
+            color: #0d101d;
+            font-weight: bold;
+        }
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 2px solid rgba(0, 242, 254, 0.3);
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.15);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #0b0e17;
+        }
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(11, 14, 23, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: opacity 0.3s;
+        }
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .overlay h2 {
+            font-size: 1.6rem;
+            margin-bottom: 10px;
+            color: #ff4b5c;
+        }
+        .overlay p {
+            margin-bottom: 20px;
+            color: #ccc;
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, #00f2fe, #4facfe);
+            color: #0d101d;
+            font-weight: bold;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.05rem;
+            border-radius: 12px;
+        }
+        .d-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(2, 55px);
+            gap: 8px;
+            justify-content: center;
+            margin-top: 18px;
+        }
+        .d-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            active: scale(0.95);
+        }
+        .d-up { grid-column: 2; grid-row: 1; }
+        .d-left { grid-column: 1; grid-row: 2; }
+        .d-down { grid-column: 2; grid-row: 2; }
+        .d-right { grid-column: 3; grid-row: 2; }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🐍 ILONCHA</h1>
+        <div class="stats">
+            <div class="stat-box">Ball: <span id="score">0</span></div>
+            <div class="stat-box">Rekord: <span id="highScore">0</span></div>
+        </div>
+        <div class="controls-top">
+            <select id="difficulty">
+                <option value="140">Oson</option>
+                <option value="100" selected>O'rta</option>
+                <option value="65">Qiyin</option>
+            </select>
+            <button id="pauseBtn">Pauza</button>
+            <button id="restartBtn">Qayta o'ynash</button>
+        </div>
+        <div class="canvas-wrapper" id="touchArea">
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            <div class="overlay" id="overlay">
+                <h2 id="overlayTitle" style="color: #00f2fe;">O'yinga tayyormisiz?</h2>
+                <p id="overlayDesc">Boshqarish: Strelkalar, WASD yoki ekranni suring</p>
+                <button class="btn-primary" id="startBtn">O'yinni boshlash</button>
+            </div>
+        </div>
+        <div class="d-pad">
+            <button class="d-btn d-up" data-dir="UP">▲</button>
+            <button class="d-btn d-left" data-dir="LEFT">◀</button>
+            <button class="d-btn d-down" data-dir="DOWN">▼</button>
+            <button class="d-btn d-right" data-dir="RIGHT">▶</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const highScoreEl = document.getElementById('highScore');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const difficultyEl = document.getElementById('difficulty');
+
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        let snake = [];
+        let food = {};
+        let goldenFood = null;
+        let goldenTimer = 0;
+        let dx = 0;
+        let dy = 0;
+        let nextDx = 0;
+        let nextDy = 0;
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('snakeHighScoreUz')) || 0;
+        let gameLoop = null;
+        let isPaused = false;
+        let isRunning = false;
+        let particles = [];
+
+        highScoreEl.textContent = highScore;
+
+        function initGame() {
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            dx = 1;
+            dy = 0;
+            nextDx = 1;
+            nextDy = 0;
+            score = 0;
+            goldenFood = null;
+            particles = [];
+            isPaused = false;
+            isRunning = true;
+            scoreEl.textContent = score;
+            pauseBtn.textContent = "Pauza";
+            overlay.classList.add('hidden');
+            spawnFood();
+            clearInterval(gameLoop);
+            gameLoop = setInterval(update, parseInt(difficultyEl.value));
+        }
+
+        function spawnFood() {
+            food = {
+                x: Math.floor(Math.random() * tileCount),
+                y: Math.floor(Math.random() * tileCount)
+            };
+            if (snake.some(s => s.x === food.x && s.y === food.y)) {
+                spawnFood();
+            }
+            if (!goldenFood && Math.random() < 0.25) {
+                goldenFood = {
+                    x: Math.floor(Math.random() * tileCount),
+                    y: Math.floor(Math.random() * tileCount)
+                };
+                goldenTimer = 60;
+            }
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 12; i++) {
+                particles.push({
+                    x: x * gridSize + gridSize / 2,
+                    y: y * gridSize + gridSize / 2,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 1,
+                    color
+                });
+            }
+        }
+
+        function update() {
+            if (isPaused || !isRunning) return;
+
+            dx = nextDx;
+            dy = nextDy;
+
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount ||
+                snake.some(s => s.x === head.x && s.y === head.y)) {
+                gameOver();
+                return;
+            }
+
+            snake.unshift(head);
+
+            if (head.x === food.x && head.y === food.y) {
+                score += 10;
+                createParticles(food.x, food.y, '#ff4b5c');
+                updateScore();
+                spawnFood();
+            } else if (goldenFood && head.x === goldenFood.x && head.y === goldenFood.y) {
+                score += 30;
+                createParticles(goldenFood.x, goldenFood.y, '#ffd700');
+                goldenFood = null;
+                updateScore();
+            } else {
+                snake.pop();
+            }
+
+            if (goldenFood) {
+                goldenTimer--;
+                if (goldenTimer <= 0) goldenFood = null;
+            }
+
+            draw();
+        }
+
+        function updateScore() {
+            scoreEl.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                highScoreEl.textContent = highScore;
+                localStorage.setItem('snakeHighScoreUz', highScore);
+            }
+        }
+
+        function draw() {
+            ctx.fillStyle = '#0b0e17';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Grid lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            for (let i = 0; i < tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(canvas.width, i * gridSize);
+                ctx.stroke();
+            }
+
+            // Food
+            ctx.fillStyle = '#ff4b5c';
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = '#ff4b5c';
+            ctx.beginPath();
+            ctx.arc(food.x * gridSize + gridSize / 2, food.y * gridSize + gridSize / 2, gridSize / 2.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Golden Food
+            if (goldenFood) {
+                ctx.fillStyle = '#ffd700';
+                ctx.shadowColor = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(goldenFood.x * gridSize + gridSize / 2, goldenFood.y * gridSize + gridSize / 2, gridSize / 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.shadowBlur = 0;
+
+            // Snake
+            snake.forEach((part, index) => {
+                ctx.fillStyle = index === 0 ? '#00f2fe' : `rgba(0, 242, 254, ${Math.max(0.35, 1 - index * 0.03)})`;
+                ctx.beginPath();
+                ctx.roundRect(part.x * gridSize + 1, part.y * gridSize + 1, gridSize - 2, gridSize - 2, 6);
+                ctx.fill();
+            });
+
+            // Particles
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.05;
+                if (p.life <= 0) {
+                    particles.splice(idx, 1);
+                } else {
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life;
+                    ctx.fillRect(p.x, p.y, 4, 4);
+                    ctx.globalAlpha = 1;
+                }
+            });
+        }
+
+        function gameOver() {
+            isRunning = false;
+            clearInterval(gameLoop);
+            overlayTitle.textContent = "O'yin tugadi!";
+            overlayTitle.style.color = "#ff4b5c";
+            overlayDesc.textContent = `Sizning natijangiz: ${score} ball`;
+            startBtn.textContent = "Qayta o'ynash";
+            overlay.classList.remove('hidden');
+        }
+
+        function setDirection(dir) {
+            if (dir === 'UP' && dy !== 1) { nextDx = 0; nextDy = -1; }
+            if (dir === 'DOWN' && dy !== -1) { nextDx = 0; nextDy = 1; }
+            if (dir === 'LEFT' && dx !== 1) { nextDx = -1; nextDy = 0; }
+            if (dir === 'RIGHT' && dx !== -1) { nextDx = 1; nextDy = 0; }
+        }
+
+        document.addEventListener('keydown', e => {
+            if (['ArrowUp', 'w', 'W'].includes(e.key)) setDirection('UP');
+            if (['ArrowDown', 's', 'S'].includes(e.key)) setDirection('DOWN');
+            if (['ArrowLeft', 'a', 'A'].includes(e.key)) setDirection('LEFT');
+            if (['ArrowRight', 'd', 'D'].includes(e.key)) setDirection('RIGHT');
+        });
+
+        document.querySelectorAll('.d-btn').forEach(btn => {
+            btn.addEventListener('click', () => setDirection(btn.dataset.dir));
+        });
+
+        // Touch swipe
+        let touchStartX = 0, touchStartY = 0;
+        const touchArea = document.getElementById('touchArea');
+        touchArea.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+        touchArea.addEventListener('touchend', e => {
+            const dxTouch = e.changedTouches[0].screenX - touchStartX;
+            const dyTouch = e.changedTouches[0].screenY - touchStartY;
+            if (Math.abs(dxTouch) > Math.abs(dyTouch)) {
+                setDirection(dxTouch > 0 ? 'RIGHT' : 'LEFT');
+            } else {
+                setDirection(dyTouch > 0 ? 'DOWN' : 'UP');
+            }
+        }, { passive: true });
+
+        startBtn.addEventListener('click', initGame);
+        restartBtn.addEventListener('click', initGame);
+        pauseBtn.addEventListener('click', () => {
+            if (!isRunning) return;
+            isPaused = !isPaused;
+            pauseBtn.textContent = isPaused ? "Davom etish" : "Pauza";
+        });
+        difficultyEl.addEventListener('change', () => {
+            if (isRunning) {
+                clearInterval(gameLoop);
+                gameLoop = setInterval(update, parseInt(difficultyEl.value));
+            }
+        });
+
+        draw();
+    </script>
+</body>
+</html>
